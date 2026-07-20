@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Metronome Pedal Prototype</title>
+    <style>
+        @import url('https://googleapis.com');
+        body {
+            background-color: #2b2b2b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Special Elite', monospace;
+        }
+        .pedal-enclosure {
+            width: 360px;
+            height: 460px;
+            background: linear-gradient(135deg, #8b2626, #5c1a1a);
+            border: 4px solid #3a1010;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6), inset 0 2px 5px rgba(255,255,255,0.2);
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #f0e6d2;
+        }
+        .pedal-title {
+            font-family: 'Rye', serif;
+            font-size: 24px;
+            letter-spacing: 2px;
+            margin: 0 0 15px 0;
+            color: #f0e6d2;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        .led-container { margin-bottom: 20px; }
+        .led {
+            width: 26px;
+            height: 26px;
+            background-color: #333;
+            border-radius: 50%;
+            border: 3px solid #555;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+            transition: all 0.05s ease;
+        }
+        .led.flash-red {
+            background-color: #ff0000;
+            box-shadow: 0 0 35px #ff0000, 0 0 15px #ff0000, inset 0 2px 2px #fff;
+        }
+        .led.flash-green {
+            background-color: #00ff00;
+            box-shadow: 0 0 35px #00ff00, 0 0 15px #00ff00, inset 0 2px 2px #fff;
+        }
+        .middle-row {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            box-sizing: border-box;
+            margin-bottom: 30px;
+        }
+        .lcd-display {
+            width: 210px;
+            height: 60px;
+            background-color: #003300;
+            border: 4px solid #111;
+            border-radius: 4px;
+            padding: 8px;
+            box-sizing: border-box;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 15px;
+            color: #55ff55;
+            text-shadow: 0 0 4px #55ff55;
+            letter-spacing: 1px;
+            box-shadow: inset 0 3px 10px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .lcd-line { display: flex; justify-content: space-between; width: 100%; white-space: pre; }
+        .volume-container { display: flex; flex-direction: column; align-items: center; font-size: 11px; }
+        .mini-pot {
+            width: 35px;
+            height: 35px;
+            background: #222;
+            border: 2px solid #666;
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transform: rotate(45deg);
+        }
+        .mini-pot::after {
+            content: ''; position: absolute; top: 0; left: 50%; width: 3px; height: 12px;
+            background-color: #fff; transform: translateX(-50%);
+        }
+        .center-encoder { margin-top: 5px; display: flex; flex-direction: column; align-items: center; }
+        .large-knob {
+            width: 90px;
+            height: 90px;
+            background: radial-gradient(circle, #333 40%, #1a1a1a 70%);
+            border: 6px dashed #111;
+            border-radius: 50%;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.1);
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .knob-indicator {
+            position: absolute; top: 8px; left: 50%; width: 4px; height: 25px;
+            background-color: #ff3b30; transform: translateX(-50%); border-radius: 2px;
+        }
+        .knob-label { margin-top: 8px; font-size: 12px; letter-spacing: 1px; }
+        .dip-switch-bank {
+            position: absolute; right: 15px; top: 220px; background-color: #0051a8;
+            border: 2px solid #002d5e; padding: 6px; border-radius: 4px;
+            display: flex; flex-direction: column; gap: 8px; box-shadow: 3px 5px 10px rgba(0,0,0,0.4);
+        }
+        .dip-switch-item { display: flex; align-items: center; gap: 6px; font-size: 9px; font-family: sans-serif; font-weight: bold; color: #fff; }
+        .dip-toggle { width: 24px; height: 14px; background-color: #002d5e; border-radius: 2px; position: relative; cursor: pointer; }
+        .dip-toggle::after {
+            content: ''; position: absolute; top: 1px; left: 1px; width: 10px; height: 12px;
+            background-color: #fff; border-radius: 1px; transition: left 0.1s ease;
+        }
+        .dip-toggle.active { background-color: #4cd964; }
+        .dip-toggle.active::after { left: 13px; }
+        .footswitch-container { margin-top: auto; margin-bottom: 10px; display: flex; flex-direction: column; align-items: center; }
+        .footswitch {
+            width: 55px; height: 55px; background: radial-gradient(circle, #ccc, #888); border: 4px solid #555;
+            border-radius: 50%; box-shadow: 0 6px 0 #444, 0 10px 15px rgba(0,0,0,0.4); cursor: pointer; position: relative; transition: all 0.05s ease;
+        }
+        .footswitch:active { transform: translateY(4px); box-shadow: 0 2px 0 #444, 0 4px 8px rgba(0,0,0,0.4); }
+        .footswitch-inner { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; background: #aaa; border: 2px solid #777; border-radius: 50%; transform: translate(-50%, -50%); }
+        .footswitch-label { margin-top: 10px; font-size: 13px; letter-spacing: 1px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="pedal-enclosure">
+    <div class="pedal-title">Slap-a-Fitch Metronome</div>
+    <div class="led-container"><div class="led" id="bpmLed"></div></div>
+    <div class="middle-row">
+        <div class="lcd-display">
+            <div class="lcd-line"><span id="lcdSig">4/4 Time</span></div>
+            <div class="lcd-line"><span>Beat: <span id="lcdCount">1</span></span><span id="lcdBpm">120 BPM</span></div>
+        </div>
+        <div class="volume-container">
+            <div class="mini-pot" id="volPot" title="Click Volume"></div>
+            <span style="margin-top:5px;">LEVEL</span>
+        </div>
+    </div>
+    <div class="center-encoder">
+        <div class="large-knob" id="rateKnob" title="Scroll Wheel / Click to Cycle Signature"><div class="knob-indicator" id="knobPointer"></div></div>
+        <div class="knob-label">MANUAL BPM</div>
+    </div>
+    <div class="dip-switch-bank">
+        <div class="dip-switch-item"><div class="dip-toggle" id="dipAdv"></div><span>ADV SIG</span></div>
+        <div class="dip-switch-item"><div class="dip-toggle active" id="dipAccent"></div><span>ACCENT</span></div>
+        <div class="dip-switch-item"><div class="dip-toggle" style="opacity: 0.4; cursor: default;"></div><span style="opacity: 0.4;">SPARE 3</span></div>
+        <div class="dip-switch-item"><div class="dip-toggle" style="opacity: 0.4; cursor: default;"></div><span style="opacity: 0.4;">SPARE 4</span></div>
+    </div>
+    <div class="footswitch-container">
+        <button class="footswitch" id="tapSwitch"><div class="footswitch-inner"></div></button>
+        <div class="footswitch-label">TAP SYNC</div>
+    </div>
+</div>
+<script>
+    let bpm = 120;
+    let currentBeat = 0;
+    let maxBeats = 4;
+    let sigIndex = 0;
+    
+    // Parser-safe strings to completely avoid bracket filter cuts
+    const standardStr = "4,3";
+    const advancedStr = "4,3,5,6,7";
+    
+    let advEnabled = false;
+    let accentEnabled = true;
+    let volume = 0.5;
+    let nextBeatTime = 0;
+    let timerId = null;
+    let tapTimes = [];
+    let audioCtx = null;
+
+    const ledEl = document.getElementById('bpmLed');
+    const lcdSigEl = document.getElementById('lcdSig');
+    const lcdCountEl = document.getElementById('lcdCount');
+    const lcdBpmEl = document.getElementById('lcdBpm');
+    const tapBtn = document.getElementById('tapSwitch');
+    const knobEl = document.getElementById('rateKnob');
+    const knobPointer = document.getElementById('knobPointer');
+    const dipAdvEl = document.getElementById('dipAdv');
+    const dipAccentEl = document.getElementById('dipAccent');
+    const volPot = document.getElementById('volPot');
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            scheduler();
+        }
+    }
+
+    function scheduler() {
+        while (nextBeatTime < audioCtx.currentTime + 0.1) {
+            scheduleBeat(currentBeat, nextBeatTime);
+            advanceBeat();
+        }
+        timerId = setTimeout(scheduler, 25);
+    }
+
+    function advanceBeat() {
+        const secondsPerBeat = 60.0 / bpm;
+        nextBeatTime += secondsPerBeat;
+        currentBeat = (currentBeat + 1) % maxBeats;
+    }
+
+    function scheduleBeat(beatNumber, time) {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        const isFirstBeat = (beatNumber === 0);
+        
+        if (isFirstBeat && accentEnabled) {
+            osc.frequency.setValueAtTime(1300, time);
+        } else {
+            osc.frequency.setValueAtTime(700, time);
+        }
+        gainNode.gain.setValueAtTime(volume, time);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+        osc.start(time);
+        osc.stop(time + 0.04);
+
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+            lcdCountEl.textContent = beatNumber + 1;
+            if (isFirstBeat && accentEnabled) {
+                ledEl.className = 'led flash-red';
+            } else {
+                ledEl.className = 'led flash-green';
+            }
+            setTimeout(() => { ledEl.className = 'led'; }, 40);
+        }, delayMs);
+    }
+    function updateDisplay() {
+        lcdBpmEl.textContent = bpm + " BPM";
+        if (maxBeats === 6 || maxBeats === 7) {
+            lcdSigEl.textContent = maxBeats + "/8 Time";
+        } else {
+            lcdSigEl.textContent = maxBeats + "/4 Time";
+        }
+        const rotation = ((bpm - 30) / 220) * 270 - 135;
+        knobPointer.style.transform = "translateX(-50%) rotate(" + rotation + "deg)";
+    }
+
+    let isDragging = false;
+    let startY = 0;
+    knobEl.addEventListener('mousedown', (e) => {
+        initAudio();
+        isDragging = true;
+        startY = e.clientY;
+        e.preventDefault();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const deltaY = startY - e.clientY;
+        if (Math.abs(deltaY) > 3) {
+            bpm += deltaY > 0 ? 1 : -1;
+            bpm = Math.min(250, Math.max(30, bpm));
+            startY = e.clientY;
+            updateDisplay();
+        }
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    knobEl.addEventListener('click', (e) => {
+        if (isDragging) return;
+        initAudio();
+        sigIndex++;
+        const activeStr = advEnabled ? advancedStr : standardStr;
+        const currentList = activeStr.split(",");
+        if (sigIndex >= currentList.length) sigIndex = 0;
+        maxBeats = parseInt(currentList[sigIndex], 10);
+        currentBeat = 0;
+        nextBeatTime = audioCtx.currentTime;
+        updateDisplay();
+    });
+
+    tapBtn.addEventListener('click', () => {
+        initAudio();
+        const now = performance.now();
+        tapTimes.push(now);
+        if (tapTimes.length > 4) tapTimes.shift();
+        if (tapTimes.length >= 2) {
+            const intervals = [];
+            for (let i = 1; i < tapTimes.length; i++) {
+                intervals.push(tapTimes[i] - tapTimes[i-1]);
+            }
+            const avgInterval = intervals.reduce((a,b) => a+b) / intervals.length;
+            const calculatedBpm = Math.round(60000 / avgInterval);
+            if (calculatedBpm >= 30 && calculatedBpm <= 250) {
+                bpm = calculatedBpm;
+                currentBeat = 0;
+                nextBeatTime = audioCtx.currentTime;
+                updateDisplay();
+            }
+        }
+    });
+
+    setInterval(() => {
+        if (tapTimes.length > 0 && performance.now() - tapTimes[tapTimes.length-1] > 2000) {
+            tapTimes = [];
+        }
+    }, 1000);
+
+    dipAdvEl.addEventListener('click', () => {
+        advEnabled = !advEnabled;
+        dipAdvEl.classList.toggle('active', advEnabled);
+        sigIndex = 0;
+        maxBeats = 4;
+        currentBeat = 0;
+        updateDisplay();
+    });
+
+    dipAccentEl.addEventListener('click', () => {
+        accentEnabled = !accentEnabled;
+        dipAccentEl.classList.toggle('active', accentEnabled);
+    });
+
+    let volRotation = 45;
+    volPot.addEventListener('click', () => {
+        initAudio();
+        volRotation = (volRotation + 90) % 360;
+        volPot.style.transform = "rotate(" + volRotation + "deg)";
+        volume = volRotation === 45 ? 0.6 : volRotation === 135 ? 0.3 : volRotation === 225 ? 0.08 : 0.0;
+    });
+
+    updateDisplay();
+</script>
+</body>
+</html>
+
