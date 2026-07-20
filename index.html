@@ -354,15 +354,20 @@
     ];
 
     function pickRandomTitle() {
-        // Generate a random position mapping using the length of our options list
         const randomIndex = Math.floor(Math.random() * titleOptions.length);
-        
-        // Dynamically update the element's text content instantly
-        document.querySelector('.pedal-title').textContent = titleOptions[randomIndex];
+        const titleElement = document.querySelector('.pedal-title');
+        if (titleElement) {
+            titleElement.textContent = titleOptions[randomIndex];
+        }
     }
 
-    // Call the function on page boot
-    pickRandomTitle();
+    // Listens for a DOMContentLoaded event to override local browser cache states
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pickRandomTitle);
+    } else {
+        // Forces a direct recalculation if browser processes a soft reload
+        pickRandomTitle();
+    }
 
     updateDisplay();
 </script>
