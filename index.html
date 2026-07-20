@@ -341,6 +341,28 @@
         volPot.style.transform = "rotate(" + volRotation + "deg)";
         volume = volRotation === 45 ? 0.6 : volRotation === 135 ? 0.3 : volRotation === 225 ? 0.08 : 0.0;
     });
+   
+    // A secure list of your naming options stored directly in the file
+    const titleOptions = [
+        "Slap-that-Fitch-Up",
+        "Fitch-Slap",
+        "Son-of-a-Fitch",
+        "Fitch's-Brew",
+        "Fitchy-Woman",
+        "Somethin's-Fitchy"
+        "Fitches-get-Stitches"
+    ];
+
+    function pickRandomTitle() {
+        // Generate a random position mapping using the length of our options list
+        const randomIndex = Math.floor(Math.random() * titleOptions.length);
+        
+        // Dynamically update the element's text content instantly
+        document.querySelector('.pedal-title').textContent = titleOptions[randomIndex];
+    }
+
+    // Call the function on page boot
+    pickRandomTitle();
 
     updateDisplay();
 </script>
