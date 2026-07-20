@@ -341,19 +341,19 @@
         volPot.style.transform = "rotate(" + volRotation + "deg)";
         volume = volRotation === 45 ? 0.6 : volRotation === 135 ? 0.3 : volRotation === 225 ? 0.08 : 0.0;
     });
-   
-    // A secure list of your naming options stored directly in the file
-    const titleOptions = [
-        "Slap-that-Fitch-Up",
-        "Fitch-Slap",
-        "Son-of-a-Fitch",
-        "Fitch's-Brew",
-        "Fitchy-Woman",
-        "Somethin's-Fitchy"
-        "Fitches-get-Stitches"
-    ]; 
 
-    function pickRandomTitle() {
+       // A secure list of your naming options stored directly in the file
+    const titleOptions = [
+        "Slap that Fitch Up",
+        "Fitch Slap",
+        "Son of a Fitch",
+        "Fitchs Brew",
+        "Fitchy Woman",
+        "Somethins Fitchy"
+        "Fitches get Stitches"
+    ];
+
+     function pickRandomTitle() {
         const randomIndex = Math.floor(Math.random() * titleOptions.length);
         const titleElement = document.querySelector('.pedal-title');
         if (titleElement) {
